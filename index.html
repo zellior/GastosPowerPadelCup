@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Gastos · Rubén &amp; Manel</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f4f6fb;
+      --surface: #ffffff;
+      --border:  #e2e8f0;
+      --text:    #1e293b;
+      --muted:   #64748b;
+      --accent:  #4f46e5;
+      --p1:      #4f46e5;
+      --p2:      #10b981;
+      --warn:    #f59e0b;
+      --danger:  #ef4444;
+      --radius:  14px;
+      --shadow:  0 1px 3px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.25rem .75rem 3rem;
+    }
+
+    .wrap { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem 1.5rem; }
+
+    /* ── Header ── */
+    .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+    .header h1 { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: .5rem; }
+    .header h1 svg { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
+    .header p  { font-size: .78rem; color: var(--muted); margin-top: .15rem; }
+
+    .partners-pill {
+      display: flex; align-items: center; gap: .6rem;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: .4rem .9rem; font-size: .88rem; font-weight: 700;
+      white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; transition: background .4s; }
+    .dot.online { background: var(--p2); box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+    .nr { color: var(--p1); }
+    .nm { color: var(--p2); }
+
+    /* ── Summary ── */
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; }
+    @media (max-width: 640px) { .summary-grid { grid-template-columns: 1fr 1fr; } }
+
+    .scard { border-radius: var(--radius); padding: 1.1rem 1.2rem 1rem; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); }
+    .sl { font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .45rem; }
+    .sv { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+    .ss { font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+
+    .sc-total  { border-top: 3px solid var(--text); }
+    .sc-r      { border-top: 3px solid var(--p1); background:#eef2ff; }
+    .sc-r .sv  { color: var(--p1); }
+    .sc-m      { border-top: 3px solid var(--p2); background:#f0fdf4; }
+    .sc-m .sv  { color: var(--p2); }
+    .sc-ok     { border-top: 3px solid var(--p2); background:#f0fdf4; }
+    .sc-ok .sv { color: var(--p2); font-size:1.1rem; }
+    .sc-ow     { border-top: 3px solid var(--warn); background:#fffbeb; }
+    .sc-ow .sv { color:#92400e; }
+    .sc-ow .ss { color:#b45309; font-weight:600; }
+
+    /* ── Layout ── */
+    .main-grid { display: grid; grid-template-columns: 300px 1fr; gap: 1.1rem; align-items: start; }
+    @media (max-width: 820px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Form ── */
+    .stitle { font-size: .95rem; font-weight: 700; padding-bottom: .7rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+    .field  { display: flex; flex-direction: column; gap: .28rem; margin-bottom: .85rem; }
+    .field label { font-size: .75rem; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      padding: .52rem .75rem; border: 1px solid var(--border);
+      border-radius: 9px; font-size: .9rem; color: var(--text);
+      background: var(--surface); outline: none; width: 100%;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+    }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+
+    .radios { display: flex; gap: 1.25rem; margin-top: .1rem; }
+    .radios label { display: flex; align-items: center; gap: .4rem; font-size: .88rem; font-weight: 500; cursor: pointer; }
+    .radios input { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+    .btn-add {
+      width: 100%; margin-top: .3rem;
+      background: var(--accent); color: #fff;
+      font-weight: 700; font-size: .92rem;
+      border: none; border-radius: 10px; padding: .72rem 1rem;
+      cursor: pointer; transition: background .18s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: .4rem;
+    }
+    .btn-add:hover   { background: #4338ca; }
+    .btn-add:active  { transform: scale(.98); }
+    .btn-add:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    /* ── Table panel ── */
+    .th-row { display: flex; justify-content: space-between; align-items: center; padding-bottom: .7rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; flex-wrap: wrap; gap: .5rem; }
+    .th-title { font-size: .95rem; font-weight: 700; }
+
+    .btn-exp {
+      display: flex; align-items: center; gap: .4rem;
+      background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;
+      border-radius: 8px; padding: .38rem .85rem;
+      font-size: .78rem; font-weight: 600; cursor: pointer;
+      transition: background .18s; white-space: nowrap;
+    }
+    .btn-exp:hover { background: #dcfce7; }
+    .btn-exp svg   { width: 13px; height: 13px; }
+
+    .overflow-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .855rem; }
+    thead th {
+      text-align: left; padding: .45rem .7rem;
+      font-size: .68rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .07em;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: .6rem .7rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f8fafc; }
+
+    .td-date   { color: var(--muted); white-space: nowrap; font-size: .8rem; }
+    .td-desc   { font-weight: 500; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .td-amt    { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .td-act    { text-align: center; }
+
+    @media (max-width: 520px) { .col-cat, .col-cat-h { display: none; } }
+
+    .cat { font-size: .69rem; font-weight: 700; padding: .2em .55em; border-radius: 5px; white-space: nowrap; }
+    .ct  { background:#ede9fe; color:#5b21b6; }
+    .cm  { background:#fce7f3; color:#9d174d; }
+    .cma { background:#fef3c7; color:#92400e; }
+    .cs  { background:#d1fae5; color:#065f46; }
+    .cv  { background:#dbeafe; color:#1e40af; }
+    .co  { background:#f1f5f9; color:#475569; }
+
+    .pb  { font-size: .73rem; font-weight: 700; padding: .2em .6em; border-radius: 6px; white-space: nowrap; }
+    .pb-r { background: rgba(79,70,229,.1); color: var(--p1); }
+    .pb-m { background: rgba(16,185,129,.1); color: var(--p2); }
+
+    .btn-del { background: none; border: none; cursor: pointer; color: #cbd5e1; padding: .25rem; border-radius: 6px; transition: color .18s; line-height: 0; }
+    .btn-del:hover { color: var(--danger); }
+    .btn-del svg { width: 15px; height: 15px; }
+
+    #empty { text-align: center; padding: 2.5rem 1rem; color: var(--muted); font-size: .88rem; }
+    #empty .ei { font-size: 2.2rem; margin-bottom: .4rem; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="card">
+    <div class="header">
+      <div>
+        <h1>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          Control de Gastos del Proyecto
+        </h1>
+        <p>Calculadora de saldos al 50% — exportable a Excel</p>
+      </div>
+      <div class="partners-pill">
+        <div id="sdot" class="dot"></div>
+        <span class="nr">Rubén</span>
+        <span style="color:var(--border)">·</span>
+        <span class="nm">Manel</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="summary-grid">
+    <div class="scard sc-total">
+      <div class="sl">Gasto Total</div>
+      <div class="sv" id="s-total">0,00 €</div>
+      <div class="ss">entre ambos</div>
+    </div>
+    <div class="scard sc-r">
+      <div class="sl">Pagado por Rubén</div>
+      <div class="sv" id="s-r">0,00 €</div>
+      <div class="ss">aportado</div>
+    </div>
+    <div class="scard sc-m">
+      <div class="sl">Pagado por Manel</div>
+      <div class="sv" id="s-m">0,00 €</div>
+      <div class="ss">aportado</div>
+    </div>
+    <div class="scard sc-ok" id="s-bal-card">
+      <div class="sl">Balance (Deuda)</div>
+      <div class="sv" id="s-bal-amt">✓ Saldado</div>
+      <div class="ss" id="s-bal-lbl">Todo en orden</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-grid">
+
+    <!-- Formulario -->
+    <div class="card">
+      <div class="stitle">Añadir Gasto</div>
+
+      <div class="field">
+        <label for="f-date">Fecha</label>
+        <input id="f-date" type="date" />
+      </div>
+      <div class="field">
+        <label for="f-desc">Concepto / Descripción</label>
+        <input id="f-desc" type="text" placeholder="Ej. Compra de materiales…" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-amt">Importe (€)</label>
+          <input id="f-amt" type="number" step="0.01" min="0.01" placeholder="0,00" />
+        </div>
+        <div class="field">
+          <label for="f-cat">Categoría</label>
+          <select id="f-cat">
+            <option>Tecnología</option>
+            <option>Marketing</option>
+            <option selected>Materiales</option>
+            <option>Servicios</option>
+            <option>Viajes</option>
+            <option>Otros</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>¿Quién lo ha pagado?</label>
+        <div class="radios">
+          <label><input type="radio" name="paidBy" value="r" checked /> Rubén</label>
+          <label><input type="radio" name="paidBy" value="m" /> Manel</label>
+        </div>
+      </div>
+
+      <button class="btn-add" id="btn-add">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Añadir Gasto
+      </button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card">
+      <div class="th-row">
+        <span class="th-title">Historial de Gastos</span>
+        <button class="btn-exp" id="btn-exp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Exportar Excel
+        </button>
+      </div>
+
+      <div id="empty"><div class="ei">📋</div>Aún no hay gastos. ¡Añade el primero!</div>
+
+      <div class="overflow-x">
+        <table id="tbl" style="display:none">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Concepto</th>
+              <th class="col-cat-h">Categoría</th>
+              <th>Pagado por</th>
+              <th style="text-align:right">Importe</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /wrap -->
+
+<!-- Script al final del body: el DOM ya está listo, sin necesidad de DOMContentLoaded -->
+<script type="module">
+import { initializeApp }                                           from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged }         from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ════════════════════════════════════════════════
+//  🔧  PON AQUÍ TU CONFIGURACIÓN DE FIREBASE
+// ════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "AIzaSyAlyvV024caFLStrYxk7Ev6eVE_6-K1xdo",
+  authDomain:        "control-gastos-power-padel-cup.firebaseapp.com",
+  projectId:         "control-gastos-power-padel-cup",
+  storageBucket:     "control-gastos-power-padel-cup.firebasestorage.app",
+  messagingSenderId: "852242182237",
+  appId:             "1:852242182237:web:5461763735814b729b9db4"
+};
+const APP_ID = "gastos-ruben-manel-v1";
+// ════════════════════════════════════════════════
+
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const auth = getAuth(app);
+
+const colRef  = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'expenses');
+const docRef  = id => doc(db, 'artifacts', APP_ID, 'public', 'data', 'expenses', id);
+
+let expenses = [];
+
+// ── Auth anónima → arranca suscripción ──
+signInAnonymously(auth).catch(console.error);
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  document.getElementById('sdot').classList.add('online');
+  onSnapshot(colRef(), snap => {
+    expenses = [];
+    snap.forEach(d => expenses.push({ id: d.id, ...d.data() }));
+    expenses.sort((a, b) => b.timestamp - a.timestamp);
+    render();
+  }, console.error);
+});
+
+// ── Utilidades ──
+const fmt  = v => new Intl.NumberFormat('es-ES', { style:'currency', currency:'EUR' }).format(v);
+const esc  = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtD = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+const catMap = { Tecnología:'ct', Marketing:'cm', Materiales:'cma', Servicios:'cs', Viajes:'cv', Otros:'co' };
+
+// ── Render ──
+function render() {
+  // Summary
+  const total = expenses.reduce((s,e) => s + e.amount, 0);
+  const pR    = expenses.filter(e => e.paidBy === 'r').reduce((s,e) => s + e.amount, 0);
+  const pM    = expenses.filter(e => e.paidBy === 'm').reduce((s,e) => s + e.amount, 0);
+  const diff  = pR - total / 2;
+
+  document.getElementById('s-total').textContent = fmt(total);
+  document.getElementById('s-r').textContent     = fmt(pR);
+  document.getElementById('s-m').textContent     = fmt(pM);
+
+  const card = document.getElementById('s-bal-card');
+  const amt  = document.getElementById('s-bal-amt');
+  const lbl  = document.getElementById('s-bal-lbl');
+
+  if (Math.abs(diff) < 0.005) {
+    card.className = 'scard sc-ok';
+    amt.textContent = '✓ Saldado';
+    lbl.textContent = 'Todo en orden';
+  } else {
+    card.className = 'scard sc-ow';
+    amt.textContent = fmt(Math.abs(diff));
+    lbl.textContent = diff > 0 ? 'Manel debe a Rubén' : 'Rubén debe a Manel';
+  }
+
+  // Tabla
+  const empty = document.getElementById('empty');
+  const tbl   = document.getElementById('tbl');
+  const tbody = document.getElementById('tbody');
+
+  if (expenses.length === 0) {
+    empty.style.display = 'block'; tbl.style.display = 'none'; return;
+  }
+  empty.style.display = 'none'; tbl.style.display = 'table';
+
+  tbody.innerHTML = expenses.map(e => {
+    const isR = e.paidBy === 'r';
+    return `<tr>
+      <td class="td-date">${fmtD(e.date)}</td>
+      <td class="td-desc" title="${esc(e.description)}">${esc(e.description)}</td>
+      <td class="col-cat"><span class="cat ${catMap[e.category]||'co'}">${esc(e.category)}</span></td>
+      <td><span class="pb ${isR?'pb-r':'pb-m'}">${isR?'Rubén':'Manel'}</span></td>
+      <td class="td-amt">${fmt(e.amount)}</td>
+      <td class="td-act"><button class="btn-del" data-id="${esc(e.id)}" title="Eliminar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14H6L5 6"/>
+          <path d="M10 11v6M14 11v6M9 6V4h6v2"/>
+        </svg>
+      </button></td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('.btn-del').forEach(b =>
+    b.addEventListener('click', () => {
+      if (confirm('¿Eliminar este gasto?')) deleteDoc(docRef(b.dataset.id)).catch(console.error);
+    })
+  );
+}
+
+// ── Añadir gasto ──
+async function addExpense() {
+  const desc   = document.getElementById('f-desc').value.trim();
+  const amt    = parseFloat(document.getElementById('f-amt').value);
+  const date   = document.getElementById('f-date').value;
+  const cat    = document.getElementById('f-cat').value;
+  const paidBy = document.querySelector('input[name="paidBy"]:checked').value;
+
+  if (!desc)         { alert('Escribe una descripción.'); return; }
+  if (!date)         { alert('Selecciona una fecha.'); return; }
+  if (!amt || amt<=0){ alert('Introduce un importe válido.'); return; }
+
+  const btn = document.getElementById('btn-add');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+
+  try {
+    await setDoc(docRef(Date.now().toString()), { description:desc, amount:amt, date, category:cat, paidBy, timestamp:Date.now() });
+    document.getElementById('f-desc').value = '';
+    document.getElementById('f-amt').value  = '';
+  } catch(e) {
+    console.error(e);
+    alert('Error al guardar. Comprueba la configuración de Firebase.');
+  } finally {
+    btn.disabled = false; btn.textContent = '+ Añadir Gasto';
+  }
+}
+
+// ── Exportar CSV ──
+function exportCSV() {
+  if (!expenses.length) { alert('No hay gastos para exportar.'); return; }
+  const rows = [['Fecha','Descripción','Categoría','Pagado por','Importe (€)'],
+    ...expenses.map(e => [e.date, `"${String(e.description).replace(/"/g,'""')}"`, e.category, e.paidBy==='r'?'Rubén':'Manel', String(e.amount).replace('.',',')])
+  ];
+  const blob = new Blob(['\uFEFF' + rows.map(r=>r.join(';')).join('\n')], { type:'text/csv;charset=utf-8;' });
+  const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(blob), download:`gastos_${new Date().toISOString().slice(0,10)}.csv` });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ── Eventos ──
+document.getElementById('btn-add').addEventListener('click', addExpense);
+document.getElementById('btn-exp').addEventListener('click', exportCSV);
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
